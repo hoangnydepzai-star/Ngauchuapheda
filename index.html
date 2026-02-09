@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUYHOANGVIP PRO AI</title>
+<style>
+body{margin:0;font-family:Arial;background:#070b22;color:#fff}
+.wrap{max-width:420px;margin:24px auto;padding:16px}
+.card{background:rgba(255,255,255,.08);border-radius:16px;padding:14px;margin-bottom:12px}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;background:#1fffd5;font-weight:700}
+input{width:100%;padding:10px;border-radius:10px;border:none;margin-top:8px}
+.badge{padding:6px 12px;border-radius:999px;font-weight:800}
+.tai{background:#00ff99;color:#003319}.xiu{background:#ff4d6d;color:#33000d}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div>KEY NGÀY</div>
+    <div id="key">_</div>
+    <button class="btn" onclick="getKey()">LẤY KEY</button>
+  </div>
+
+  <div class="card">
+    <div>XÁC THỰC PHIÊN</div>
+    <input id="roundId" placeholder="Nhập mã phiên">
+    <button class="btn" onclick="verify()">XÁC THỰC</button>
+    <div id="st">Chưa xác thực</div>
+  </div>
+
+  <div class="card">
+    <div>AI DỰ ĐOÁN</div>
+    <div id="ai">—</div>
+    <button class="btn" onclick="ai()">PHÂN TÍCH</button>
+    <input id="actual" placeholder="KQ thật (TÀI/XỈU)">
+    <button class="btn" onclick="log()">XÁC NHẬN</button>
+  </div>
+
+  <div class="card">
+    <div>TỔNG KẾT 30P</div>
+    <div id="sum">—</div>
+  </div>
+</div>
+
+<script>
+const API="https://huyhoangvip.onrender.com"; // đổi URL server
+let ok=false, cur=null;
+
+function getKey(){
+  // key hiển thị từ server (đơn giản: gọi verify sẽ kiểm)
+  document.getElementById("key").innerText="(lấy từ server khi verify)";
+}
+async function verify(){
+  const roundId=document.getElementById("roundId").value.trim();
+  const key=document.getElementById("key").innerText;
+  const r=await fetch(API+"/verify",{method:"POST",headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ roundId, key })});
+  const j=await r.json();
+  ok=j.ok; document.getElementById("st").innerText=j.ok?"OK":"FAIL";
+}
+async function ai(){
+  if(!ok) return alert("Chưa xác thực");
+  const r=await fetch(API+"/ai",{method:"POST"}); const j=await r.json();
+  cur=j.pick;
+  document.getElementById("ai").innerHTML=`<span class="badge ${j.pick==="TÀI"?"tai":"xiu"}">${j.pick}</span> ${j.pc}% • ${j.state}`;
+}
+async function log(){
+  const a=document.getElementById("actual").value.toUpperCase();
+  if(!["TÀI","XỈU"].includes(a)) return;
+  await fetch(API+"/log",{method:"POST",headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ predict:cur, actual:a })});
+  const s=await fetch(API+"/summary"); const j=await s.json();
+  document.getElementById("sum").innerText=j.total?`WR ${j.wr}% (${j.total})`:"—";
+}
+</script>
+</body>
+</html>
